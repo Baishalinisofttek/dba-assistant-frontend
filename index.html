@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DBA Virtual Assistant</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🗄️</div>
+    <div class="logo-text">
+      <span class="logo-title">DBA Assistant</span>
+      <span class="logo-sub">Powered by Groq AI</span>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-group-label">MAIN</div>
+    <a class="nav-item active" data-page="chat"><span class="nav-icon">💬</span> AI Chat</a>
+    <a class="nav-item" data-page="quick-actions"><span class="nav-icon">⚡</span> Quick Actions</a>
+    <a class="nav-item" data-page="servers"><span class="nav-icon">📊</span> Server Status</a>
+    <a class="nav-item" data-page="statement-builder"><span class="nav-icon">📋</span> Statement Builder</a>
+    <div class="nav-group-label">GOVERNANCE</div>
+    <a class="nav-item" data-page="approvals"><span class="nav-icon">🔒</span> Approval Queue <span class="nav-badge" id="approvalBadgeNav">3</span></a>
+    <a class="nav-item" data-page="audit-logs"><span class="nav-icon">📜</span> Audit Logs</a>
+    <div class="nav-group-label">LEARNING</div>
+    <a class="nav-item" data-page="onboarding"><span class="nav-icon">🎓</span> Onboarding Guide</a>
+    <a class="nav-item" data-page="standards"><span class="nav-icon">📚</span> DBA Standards</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar-sm">JD</div>
+      <div class="user-details"><span class="user-name">John DBA</span><span class="user-role">Senior DBA</span></div>
+      <div class="user-status-dot"></div>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title" id="pageTitle">AI Chat Assistant</h1>
+      <span class="page-sub" id="pageSub">Ask anything about database administration</span>
+    </div>
+    <div class="topbar-right">
+      <div class="status-pill connecting" id="backendStatus">⬤ Connecting…</div>
+      <div class="server-selector-wrap">
+        <span>🖥️</span>
+        <select id="serverSelect" onchange="onServerChange(this)">
+          <option value="PROD-DB-01">PROD-DB-01 (SQL Server)</option>
+          <option value="DEV-DB-02">DEV-DB-02 (PostgreSQL)</option>
+          <option value="UAT-DB-03">UAT-DB-03 (Oracle)</option>
+        </select>
+      </div>
+      <button class="icon-btn" onclick="refreshAll()" title="Refresh">🔄</button>
+      <button class="icon-btn" onclick="window.open(API_BASE+'/docs')" title="API Docs">📖</button>
+    </div>
+  </header>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-icon s-blue">⏱️</div><div><div class="stat-val" id="stat0">—</div><div class="stat-lbl">Training Time Saved</div></div></div>
+    <div class="stat-card"><div class="stat-icon s-green">✅</div><div><div class="stat-val" id="stat1">—</div><div class="stat-lbl">Manual Tasks Reduced</div></div></div>
+    <div class="stat-card"><div class="stat-icon s-orange">📝</div><div><div class="stat-val" id="stat2">—</div><div class="stat-lbl">Statements Generated</div></div></div>
+    <div class="stat-card"><div class="stat-icon s-purple">🔒</div><div><div class="stat-val" id="stat3">—</div><div class="stat-lbl">Pending Approvals</div></div></div>
+  </div>
+
+  <div class="page-area">
+
+    <!-- CHAT PAGE -->
+    <div class="page active" id="page-chat">
+      <div class="two-col">
+        <div class="panel chat-panel">
+          <div class="panel-hdr"><span>💬 AI Assistant</span>
+            <div class="hdr-actions">
+              <button class="btn-ghost" onclick="clearChat()">Clear</button>
+              <button class="btn-ghost" onclick="exportChat()">Export</button>
+            </div>
+          </div>
+          <div class="chat-msgs" id="chatMessages">
+            <div class="message bot">
+              <div class="msg-av bot-av">🤖</div>
+              <div class="msg-bubble">
+                <p>Hello! I'm your DBA Virtual Assistant. I can help with:</p>
+                <ul>
+                  <li>Generating SQL scripts per client standards</li>
+                  <li>Performance diagnosis &amp; optimization</li>
+                  <li>DBA onboarding &amp; learning guidance</li>
+                  <li>Governance &amp; approval workflows</li>
+                </ul>
+                <div class="chips">
+                  <button class="chip" onclick="sendChip(this)">Long-running queries</button>
+                  <button class="chip" onclick="sendChip(this)">Index fragmentation script</button>
+                  <button class="chip" onclick="sendChip(this)">Backup procedure</button>
+                  <button class="chip" onclick="sendChip(this)">Check blocking sessions</button>
+                  <button class="chip" onclick="sendChip(this)">User permissions audit</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="chat-input-area">
+            <div class="input-row">
+              <button class="attach-btn" onclick="showToast('File upload coming soon')">📎</button>
+              <input type="text" id="chatInput" class="chat-input"
+                placeholder="Ask about DBA operations, generate scripts, check standards…"
+                onkeydown="handleKey(event)"/>
+              <button class="send-btn" onclick="sendMessage()">Send ➤</button>
+            </div>
+            <div class="input-hint">
+              Connected to: <strong id="connectedServer">PROD-DB-01</strong> ·
+              Mode: <strong>Assisted (Governance ON)</strong> · Press <kbd>Enter</kbd>
+            </div>
+          </div>
+        </div>
+        <div class="right-col">
+          <div class="panel"><div class="panel-hdr"><span>🖥️ Server Status</span><span class="status-pill" id="serverStatusPill">⬤ Live</span></div><div id="serverListMini" class="server-list"><div class="loading-placeholder">Loading…</div></div></div>
+          <div class="panel"><div class="panel-hdr"><span>🔒 Approval Queue</span><span class="badge-orange" id="approvalCountBadge">3 Pending</span></div><div id="approvalListMini" class="approval-list"><div class="loading-placeholder">Loading…</div></div></div>
+          <div class="panel">
+            <div class="panel-hdr"><span>🎓 Onboarding</span><span class="text-blue" id="onboardingPct">—%</span></div>
+            <div class="progress-wrap"><div class="progress-bg"><div class="progress-fill" id="onboardingBar" style="width:0%"></div></div></div>
+            <div id="onboardingChecklist" class="checklist"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUICK ACTIONS PAGE -->
+    <div class="page" id="page-quick-actions">
+      <div class="qa-grid" id="quickActionsGrid"></div>
+    </div>
+
+    <!-- SERVERS PAGE -->
+    <div class="page" id="page-servers">
+      <div class="servers-full" id="serversFullGrid"><div class="loading-placeholder">Loading…</div></div>
+    </div>
+
+    <!-- STATEMENT BUILDER PAGE -->
+    <div class="page" id="page-statement-builder">
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-hdr"><span>📋 SQL Statement Builder</span></div>
+          <div class="sb-form">
+            <div class="form-row"><label>Operation</label>
+              <select id="sbOperation" onchange="sbUpdateTemplate()">
+                <option value="SELECT">SELECT — Query data</option>
+                <option value="INSERT">INSERT — Insert rows</option>
+                <option value="UPDATE">UPDATE — Update rows</option>
+                <option value="DELETE">DELETE — Delete rows</option>
+                <option value="CREATE_INDEX">CREATE INDEX</option>
+                <option value="CREATE_TABLE">CREATE TABLE</option>
+                <option value="BACKUP">BACKUP DATABASE</option>
+                <option value="GRANT">GRANT permissions</option>
+              </select></div>
+            <div class="form-row"><label>Target Table / Object</label><input type="text" id="sbTable" placeholder="e.g. dbo.users" oninput="sbUpdateTemplate()"/></div>
+            <div class="form-row"><label>Columns / Fields</label><input type="text" id="sbColumns" placeholder="e.g. id, name, email" oninput="sbUpdateTemplate()"/></div>
+            <div class="form-row"><label>WHERE Condition</label><input type="text" id="sbWhere" placeholder="e.g. id = 1 AND active = 1" oninput="sbUpdateTemplate()"/></div>
+            <div class="form-row"><label>Database Platform</label>
+              <select id="sbPlatform"><option>SQL Server</option><option>PostgreSQL</option><option>Oracle</option></select></div>
+            <div class="form-row"><label>Notes / Context</label><textarea id="sbNotes" rows="2" placeholder="Additional context for AI…"></textarea></div>
+            <div class="sb-actions">
+              <button class="btn-primary" onclick="sbGenerate()">🤖 Generate with AI</button>
+              <button class="btn-secondary" onclick="sbSendToApproval()">🔒 Send to Approval</button>
+              <button class="btn-secondary" onclick="sbCopy()">📋 Copy SQL</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-hdr"><span>Generated SQL</span><button class="btn-ghost" onclick="sbCopy()">📋 Copy</button></div>
+          <div id="sbOutput" class="sb-output"><div class="sb-placeholder">Fill in the form and click <strong>Generate with AI</strong></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- APPROVALS PAGE -->
+    <div class="page" id="page-approvals">
+      <div class="panel">
+        <div class="panel-hdr"><span>🔒 Approval Queue</span>
+          <div class="hdr-actions"><button class="btn-ghost" onclick="loadApprovals(true)">🔄 Refresh</button></div>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Risk</th><th>Title</th><th>Server</th><th>Requested By</th><th>Created</th><th>Actions</th></tr></thead>
+          <tbody id="approvalsBody"><tr><td colspan="6" class="td-loading">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- AUDIT LOGS PAGE -->
+    <div class="page" id="page-audit-logs">
+      <div class="panel">
+        <div class="panel-hdr"><span>📜 Audit Logs</span>
+          <div class="hdr-actions">
+            <button class="btn-ghost" onclick="loadAuditLogs()">🔄 Refresh</button>
+            <button class="btn-ghost" onclick="exportAuditLogs()">⬇️ Export CSV</button>
+          </div>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Timestamp</th><th>Event / Message</th><th>Server</th><th>Approval?</th></tr></thead>
+          <tbody id="auditBody"><tr><td colspan="4" class="td-loading">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ONBOARDING PAGE -->
+    <div class="page" id="page-onboarding">
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-hdr"><span>🎓 Onboarding Guide</span><span class="text-blue" id="onboardingPctFull">—%</span></div>
+          <div class="progress-wrap" style="padding:0 16px 12px"><div class="progress-bg"><div class="progress-fill" id="onboardingBarFull" style="width:0%"></div></div></div>
+          <div id="onboardingStepsFull" class="onboarding-steps"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-hdr"><span>💡 AI Learning Guide</span></div>
+          <div class="onboarding-tips">
+            <div class="tip-card" onclick="askOnboardingTip('What should a new DBA learn first about SQL Server?')"><div class="tip-icon">🚀</div><div><strong>Getting Started</strong><br/>First steps for a new DBA</div></div>
+            <div class="tip-card" onclick="askOnboardingTip('Explain SQL Server backup strategies for a new DBA')"><div class="tip-icon">💾</div><div><strong>Backup Strategies</strong><br/>RPO, RTO and backup types</div></div>
+            <div class="tip-card" onclick="askOnboardingTip('How do I monitor SQL Server performance as a new DBA?')"><div class="tip-icon">📈</div><div><strong>Performance Basics</strong><br/>DMVs, wait stats, indexes</div></div>
+            <div class="tip-card" onclick="askOnboardingTip('What are DBA naming conventions and best practices?')"><div class="tip-icon">📏</div><div><strong>Naming Conventions</strong><br/>Standards &amp; best practices</div></div>
+            <div class="tip-card" onclick="askOnboardingTip('How does SQL Server security and permissions work?')"><div class="tip-icon">🔐</div><div><strong>Security Model</strong><br/>Logins, users, roles</div></div>
+            <div class="tip-card" onclick="askOnboardingTip('Explain disaster recovery concepts for SQL Server DBA')"><div class="tip-icon">🆘</div><div><strong>Disaster Recovery</strong><br/>HA, DR, Always On</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DBA STANDARDS PAGE -->
+    <div class="page" id="page-standards">
+      <div class="two-col">
+        <div class="panel standards-list-panel">
+          <div class="panel-hdr"><span>📚 Standards Library</span></div>
+          <div class="standards-list" id="standardsList"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-hdr"><span id="standardTitle">Select a standard</span></div>
+          <div id="standardContent" class="standard-content"><div class="sb-placeholder">Select a topic to view AI-generated guidance</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end page-area -->
+</div><!-- end main -->
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-backdrop" id="modalBackdrop" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-hdr"><span id="modalTitle">Detail</span><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
